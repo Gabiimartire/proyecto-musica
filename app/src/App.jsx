@@ -1,10 +1,63 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import DashboardView from './components/DashboardView.jsx';
 import DedicatoriaDetailModal from './components/DedicatoriaDetailModal.jsx';
 import DedicatoriasTable from './components/DedicatoriasTable.jsx';
 import FilterBar from './components/FilterBar.jsx';
 import { useDedicatorias } from './hooks/useDedicatorias.js';
 
-export default function App() {
+function isDashboardRoute() {
+  return window.location.pathname.replace(/\/+$/, '') === '/dashboard';
+}
+
+function TopNav({ onDashboard, onNavigate }) {
+  const handleClick = (path) => (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    onNavigate(path);
+  };
+
+  const linkClass = (active) =>
+    `rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+      active
+        ? 'bg-neutral-100 text-neutral-950'
+        : 'text-neutral-300 hover:bg-neutral-800 hover:text-neutral-50'
+    }`;
+
+  return (
+    <nav
+      aria-label="Navegación principal"
+      className="border-b border-neutral-800 bg-neutral-950/95 backdrop-blur"
+    >
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+        <span className="text-sm font-semibold tracking-tight text-neutral-100">
+          Proyecto Música
+        </span>
+        <div className="flex items-center gap-2">
+          <a
+            href="/"
+            onClick={handleClick('/')}
+            aria-current={!onDashboard ? 'page' : undefined}
+            className={linkClass(!onDashboard)}
+          >
+            Explorador
+          </a>
+          <a
+            href="/dashboard"
+            onClick={handleClick('/dashboard')}
+            aria-current={onDashboard ? 'page' : undefined}
+            className={linkClass(onDashboard)}
+          >
+            Dashboard
+          </a>
+        </div>
+      </div>
+    </nav>
+  );
+}
+
+function ExploradorView() {
   const [selectedDedicatoria, setSelectedDedicatoria] = useState(null);
   const {
     dedicatorias,
@@ -85,6 +138,30 @@ export default function App() {
         dedicatoria={selectedDedicatoria}
         onClose={() => setSelectedDedicatoria(null)}
       />
+    </div>
+  );
+}
+
+export default function App() {
+  const [onDashboard, setOnDashboard] = useState(isDashboardRoute);
+
+  useEffect(() => {
+    const handlePopState = () => setOnDashboard(isDashboardRoute());
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigate = useCallback((path) => {
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+    }
+    setOnDashboard(path.replace(/\/+$/, '') === '/dashboard');
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-neutral-950 text-neutral-100">
+      <TopNav onDashboard={onDashboard} onNavigate={navigate} />
+      {onDashboard ? <DashboardView /> : <ExploradorView />}
     </div>
   );
 }
