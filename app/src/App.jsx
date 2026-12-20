@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
+import AdminGuard from './components/AdminGuard.jsx';
+import AdminView from './components/AdminView.jsx';
 import DashboardView from './components/DashboardView.jsx';
 import DedicatoriaDetailModal from './components/DedicatoriaDetailModal.jsx';
 import DedicatoriasTable from './components/DedicatoriasTable.jsx';
 import FilterBar from './components/FilterBar.jsx';
+import { useAdminAuth } from './hooks/useAdminAuth.js';
 import { useDedicatorias } from './hooks/useDedicatorias.js';
 
-function isDashboardRoute() {
-  return window.location.pathname.replace(/\/+$/, '') === '/dashboard';
+function getCurrentRoute(pathname = window.location.pathname) {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  if (normalized === '/dashboard') return 'dashboard';
+  if (normalized === '/admin') return 'admin';
+  return 'explorador';
 }
 
-function TopNav({ onDashboard, onNavigate }) {
+function TopNav({ currentRoute, showAdminLink, onNavigate }) {
   const handleClick = (path) => (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
       return;
@@ -38,19 +44,29 @@ function TopNav({ onDashboard, onNavigate }) {
           <a
             href="/"
             onClick={handleClick('/')}
-            aria-current={!onDashboard ? 'page' : undefined}
-            className={linkClass(!onDashboard)}
+            aria-current={currentRoute === 'explorador' ? 'page' : undefined}
+            className={linkClass(currentRoute === 'explorador')}
           >
             Explorador
           </a>
           <a
             href="/dashboard"
             onClick={handleClick('/dashboard')}
-            aria-current={onDashboard ? 'page' : undefined}
-            className={linkClass(onDashboard)}
+            aria-current={currentRoute === 'dashboard' ? 'page' : undefined}
+            className={linkClass(currentRoute === 'dashboard')}
           >
             Dashboard
           </a>
+          {showAdminLink && (
+            <a
+              href="/admin"
+              onClick={handleClick('/admin')}
+              aria-current={currentRoute === 'admin' ? 'page' : undefined}
+              className={linkClass(currentRoute === 'admin')}
+            >
+              Gestión interna
+            </a>
+          )}
         </div>
       </div>
     </nav>
@@ -143,10 +159,11 @@ function ExploradorView() {
 }
 
 export default function App() {
-  const [onDashboard, setOnDashboard] = useState(isDashboardRoute);
+  const [currentRoute, setCurrentRoute] = useState(() => getCurrentRoute());
+  const adminAuth = useAdminAuth();
 
   useEffect(() => {
-    const handlePopState = () => setOnDashboard(isDashboardRoute());
+    const handlePopState = () => setCurrentRoute(getCurrentRoute());
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
@@ -155,13 +172,23 @@ export default function App() {
     if (window.location.pathname !== path) {
       window.history.pushState({}, '', path);
     }
-    setOnDashboard(path.replace(/\/+$/, '') === '/dashboard');
+    setCurrentRoute(getCurrentRoute(path));
   }, []);
 
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100">
-      <TopNav onDashboard={onDashboard} onNavigate={navigate} />
-      {onDashboard ? <DashboardView /> : <ExploradorView />}
+      <TopNav
+        currentRoute={currentRoute}
+        showAdminLink={adminAuth.isAuthorized}
+        onNavigate={navigate}
+      />
+      {currentRoute === 'dashboard' && <DashboardView />}
+      {currentRoute === 'explorador' && <ExploradorView />}
+      {currentRoute === 'admin' && (
+        <AdminGuard adminAuth={adminAuth} onGoHome={() => navigate('/')}>
+          <AdminView />
+        </AdminGuard>
+      )}
     </div>
   );
 }
