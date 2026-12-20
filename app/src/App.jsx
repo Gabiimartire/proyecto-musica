@@ -7,6 +7,7 @@ import DedicatoriaDetailModal from './components/DedicatoriaDetailModal.jsx';
 import DedicatoriasTable from './components/DedicatoriasTable.jsx';
 import FilterBar from './components/FilterBar.jsx';
 import GraphNodePanel from './components/GraphNodePanel.jsx';
+import MotorView from './components/MotorView.jsx';
 import { useAdminAuth } from './hooks/useAdminAuth.js';
 import { useDedicatorias } from './hooks/useDedicatorias.js';
 import {
@@ -19,6 +20,7 @@ import {
 function getCurrentRoute(pathname = window.location.pathname) {
   const normalized = pathname.replace(/\/+$/, '') || '/';
   if (normalized === '/dashboard') return 'dashboard';
+  if (normalized === '/motor') return 'motor';
   if (normalized === '/admin') return 'admin';
   return 'explorador';
 }
@@ -64,6 +66,14 @@ function TopNav({ currentRoute, showAdminLink, onNavigate }) {
             className={linkClass(currentRoute === 'dashboard')}
           >
             Dashboard
+          </a>
+          <a
+            href="/motor"
+            onClick={handleClick('/motor')}
+            aria-current={currentRoute === 'motor' ? 'page' : undefined}
+            className={linkClass(currentRoute === 'motor')}
+          >
+            Motor
           </a>
           {showAdminLink && (
             <a
@@ -505,6 +515,11 @@ export default function App() {
         onNavigate={navigate}
       />
       {currentRoute === 'dashboard' && <DashboardView />}
+      {currentRoute === 'motor' && (
+        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <MotorView />
+        </main>
+      )}
       {currentRoute === 'explorador' && <ExploradorView />}
       {currentRoute === 'admin' && (
         <AdminGuard adminAuth={adminAuth} onGoHome={() => navigate('/')}>
