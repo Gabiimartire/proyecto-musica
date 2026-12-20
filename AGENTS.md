@@ -6,7 +6,7 @@ Prototipo analítico para cruzar dedicatorias musicales (encuestas, motivos, int
 ## Stack
 - Base de datos: PostgreSQL (Supabase / local)
 - ETL: Python (pandas / psycopg)
-- Frontend: A definir en OUT-03
+- Frontend: React + Vite + Tailwind CSS
 
 ## Reglas de trabajo (ODD + SDD)
 - Leer únicamente este archivo y la carpeta del `outcome` asignado.
