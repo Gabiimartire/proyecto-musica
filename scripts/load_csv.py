@@ -225,8 +225,8 @@ def load_canciones(
 
     for row in rows:
         nombre = clean_str(first_present(row, "Nombre_Cancion", "Cancion"))
-        artista = clean_str(row.get("Artista"))
-        if not nombre or not artista:
+        artista = clean_artista(row.get("Artista"))
+        if not nombre:
             raise ValueError(f"Fila incompleta en canciones.csv: {row}")
 
         cur.execute(
@@ -249,6 +249,13 @@ def load_canciones(
     return len(rows), exact_map, lower_map
 
 
+DEFAULT_ARTISTA = "No especificado"
+
+
+def clean_artista(value: Optional[str]) -> str:
+    return clean_str(value) or DEFAULT_ARTISTA
+
+
 def resolve_cancion_id(
     nombre: Optional[str],
     artista: Optional[str],
@@ -256,8 +263,9 @@ def resolve_cancion_id(
     lower_map: dict[tuple[str, str], int],
     context: str,
 ) -> int:
-    if not nombre or not artista:
-        raise ValueError(f"Canción o artista vacío en {context}")
+    artista = clean_artista(artista)
+    if not nombre:
+        raise ValueError(f"Canción vacía en {context}")
     id_cancion = exact_map.get((nombre, artista))
     if id_cancion is None:
         id_cancion = lower_map.get((nombre.lower(), artista.lower()))
@@ -283,7 +291,7 @@ def load_letras_canciones(
     params = []
     for idx, row in enumerate(rows, start=1):
         nombre = clean_str(first_present(row, "Nombre_Cancion", "Cancion"))
-        artista = clean_str(row.get("Artista"))
+        artista = clean_artista(row.get("Artista"))
         id_cancion = resolve_cancion_id(
             nombre, artista, exact_map, lower_map, f"letras_canciones.csv fila {idx}"
         )
@@ -326,7 +334,7 @@ def load_dedicatorias(
         id_dedicatoria = parse_prefixed_id(row.get("ID_Dedicatoria"), "ID_Dedicatoria")
         id_encuesta = parse_encuesta_id(row["ID_Encuesta"])
         nombre = clean_str(first_present(row, "Cancion", "Nombre_Cancion"))
-        artista = clean_str(row.get("Artista"))
+        artista = clean_artista(row.get("Artista"))
         id_cancion = resolve_cancion_id(
             nombre, artista, exact_map, lower_map, f"dedicatorias.csv fila {idx}"
         )
@@ -472,11 +480,11 @@ def main() -> None:
                 loaded["dedicatorias"] = load_dedicatorias(
                     cur, DATA_DIR / "dedicatorias.csv", exact_map, lower_map
                 )
-
-        with conn.cursor() as cur:
-            verify_load(cur, loaded)
+                conn.commit()
+                verify_load(cur, loaded)
     finally:
-        conn.close()
+        if not conn.closed:
+            conn.close()
 
 
 if __name__ == "__main__":
